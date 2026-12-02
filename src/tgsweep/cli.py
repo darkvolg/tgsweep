@@ -135,6 +135,8 @@ async def run(args: argparse.Namespace, home: Home, ui: UI, *, client_factory: C
             await forget(client, home)
             ui.say(t("login_expired"))
             return 1
+        if not args.left:
+            ui.say(t("left_hint"))
         if await ui.yes_no(t("ask_sign_out"), default=True):
             await log_out_here(client, home, ui)
         else:

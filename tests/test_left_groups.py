@@ -202,3 +202,80 @@ async def test_the_left_run_in_english(laptop):
     assert "Groups you left: 3." in ui.text and "private groups" in ui.text
     shown = ui.lines + ui.questions + [q for q, _ in ui.yes_no_asked] + (ui.rows or []) + [s for s in ui.status if s]
     assert [line for line in shown if CYRILLIC.search(line)] == []
+
+
+@pytest.mark.parametrize("lang, line", [
+    ("ru", "Пропущено групп, которые вы создали сами: 1."),
+    ("en", "Groups you created yourself, skipped: 1."),
+])
+async def test_a_group_you_created_is_skipped_unsearched_and_counted(laptop, lang, line):
+    i18n.set_lang(lang)
+    client, w = left_world()
+    own = client.add_left(900, "My own club", username="my_own_club", creator=True)
+    mine_own = [client.add_message(own, ME, f"own {i}").id for i in range(2)]
+    ui = LeftUI()
+    assert await run_left(client, ui, laptop) == 0
+    assert -1000000000900 not in searched(client)
+    assert client.ids_in(own) == mine_own
+    assert -1000000000900 not in {peer for peer, _ in client.delete_calls}
+    assert line in ui.lines
+    assert not any("My own club" in row for row in ui.rows)
+    # The other groups are searched and cleaned as before.
+    assert client.ids_in(w["open"]) == sorted([w["theirs"], w["joined"]])
+
+
+async def test_the_scan_counts_the_groups_you_created():
+    client = FakeClient()
+    own = client.add_left(900, "My own club", username="my_own_club", creator=True)
+    client.add_message(own, ME, "own")
+    other = client.add_left(901, "Other club", username="other_club")
+    client.add_message(other, ME, "mine")
+    scan = await cleanup.find_left_groups(client, ME, now=NOW, sleep=no_sleep)
+    assert (scan.groups, scan.created) == (2, 1)
+    assert [t.title for t in scan.plan.targets + scan.closed] == ["Other club"]
+    assert searched(client) == {-1000000000901}
+
+
+class OrderUI(LeftUI):
+    """Keeps what was said and asked in one list, in order."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.events: list[str] = []
+
+    def say(self, text):
+        super().say(text)
+        self.events.append(text)
+
+    async def yes_no(self, question, default):
+        self.events.append(question)
+        return await super().yes_no(question, default)
+
+
+HINT = {
+    "ru": "Ваши сообщения в группах, из которых вы вышли, ищет команда tgsweep --left.",
+    "en": "To find your messages in the groups you left, run tgsweep --left.",
+}
+SIGN_OUT = {"ru": "Выйти из аккаунта на этом компьютере?", "en": "Sign out on this computer?"}
+
+
+@pytest.mark.parametrize("lang", ["ru", "en"])
+async def test_the_main_run_points_to_the_left_groups_before_the_sign_out_question(laptop, monkeypatch, lang):
+    i18n.set_lang(lang)
+    monkeypatch.setenv("TGSWEEP_API_ID", "4242")
+    monkeypatch.setenv("TGSWEEP_API_HASH", "0123456789abcdef0123456789abcdef")
+    client, w = left_world()
+    ui = OrderUI(pick=lambda rows: [])
+    assert await cli.run(args(), laptop, ui, client_factory=factory_for(client, [])) == 0
+    assert ui.events.count(HINT[lang]) == 1
+    sign_out = [i for i, e in enumerate(ui.events) if e.startswith(SIGN_OUT[lang])]
+    assert sign_out and ui.events.index(HINT[lang]) == sign_out[0] - 1
+
+
+async def test_the_left_run_does_not_point_to_itself(laptop, monkeypatch):
+    monkeypatch.setenv("TGSWEEP_API_ID", "4242")
+    monkeypatch.setenv("TGSWEEP_API_HASH", "0123456789abcdef0123456789abcdef")
+    client, w = left_world()
+    ui = OrderUI()
+    assert await cli.run(args(left=True), laptop, ui, client_factory=factory_for(client, [])) == 0
+    assert HINT["ru"] not in ui.events and HINT["en"] not in ui.events

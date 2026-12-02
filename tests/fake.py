@@ -135,10 +135,13 @@ class FakeClient:
         return entity
 
     def add_left(
-        self, channel_id: int, title: str, *, username: str | None = None, broadcast: bool = False
+        self, channel_id: int, title: str, *, username: str | None = None, broadcast: bool = False,
+        creator: bool = False,
     ) -> types.Channel:
         """A group (or channel) this account left: not in the dialogs, listed only by GetLeftChannels."""
-        entity = self.add_channel(channel_id, title, username=username, broadcast=broadcast, dialog=False)
+        entity = self.add_channel(
+            channel_id, title, username=username, broadcast=broadcast, creator=creator, dialog=False
+        )
         entity.left = True
         self.left.append(entity)
         return entity

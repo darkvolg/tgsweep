@@ -139,6 +139,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "Then run tgsweep --left again. Nothing was deleted.",
     },
     "left_groups": {"ru": "Групп, из которых вы вышли: {count}.", "en": "Groups you left: {count}."},
+    "left_skipped_creator": {
+        "ru": "Пропущено групп, которые вы создали сами: {count}.",
+        "en": "Groups you created yourself, skipped: {count}.",
+    },
     "left_unreadable": {
         "ru": "Telegram не дал искать в {groups}.",
         "en": "Telegram did not allow a search in {groups}.",
@@ -226,6 +230,10 @@ TEXTS: dict[str, dict[str, str]] = {
     "help_logout": {
         "ru": "выйти из аккаунта на этом компьютере и удалить файл входа",
         "en": "sign out on this computer and delete the session file",
+    },
+    "left_hint": {
+        "ru": "Ваши сообщения в группах, из которых вы вышли, ищет команда tgsweep --left.",
+        "en": "To find your messages in the groups you left, run tgsweep --left.",
     },
     "help_left": {
         "ru": "найти и удалить ваши сообщения в группах, из которых вы вышли (через запрос на экспорт данных)",

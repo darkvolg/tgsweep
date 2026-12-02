@@ -269,6 +269,8 @@ async def sweep_left(
     finally:
         ui.progress(None)
     ui.say(t("left_groups", count=scan.groups))
+    if scan.created:
+        ui.say(t("left_skipped_creator", count=scan.created))
     if scan.unreadable:
         ui.say(t("left_unreadable", groups=plural(scan.unreadable, "group_in")))
     if scan.closed:

@@ -437,6 +437,7 @@ class LeftScan:
     closed: list[Target] = field(default_factory=list)  # private groups: Telegram refuses until you are back
     groups: int = 0  # groups in Telegram's list of chats you left; channels are not counted
     unreadable: int = 0  # groups whose search Telegram refused
+    created: int = 0  # groups you created yourself: skipped, as in the main run
 
 
 def is_public(entity) -> bool:
@@ -501,6 +502,10 @@ async def find_left_groups(
             for index, entity in enumerate(groups, start=1):
                 guards.assert_readable(entity, me_id)
                 scan.groups += 1
+                # Your own group is skipped whole, as in the main run: never searched, never emptied.
+                if guards.is_creator(entity):
+                    scan.created += 1
+                    continue
                 target = Target(entity, guards.peer_id(entity), guards.display_title(entity), "megagroup")
                 found_before = sum(len(t.message_ids) for t in scan.plan.targets + scan.closed)
                 tell(phase="messages", chat=index, chats=len(groups), title=target.title, read=0, found=found_before)

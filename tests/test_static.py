@@ -36,7 +36,7 @@ BANNED_METHODS = {
     "edit_permissions", "edit_admin", "send_read_acknowledge", "mark_read", "forward_to", "respond", "reply",
     "edit", "pin_message", "unpin_message", "pin", "unpin", "click", "download_media", "download_file",
     "download_profile_photo", "iter_download", "upload_file", "delete", "action", "edit_folder",
-    "delete_messages", "log_out", "inline_query", "sign_up", "edit_2fa", "takeout", "conversation",
+    "delete_messages", "log_out", "inline_query", "sign_up", "edit_2fa", "takeout", "end_takeout", "conversation",
 }
 
 # The only places where a banned method may appear, as (file, function, method).
@@ -45,6 +45,7 @@ ALLOWED_PLACES = {
     ("tgsweep/cli.py", "log_out_here", "log_out"),  # signs this computer out, nothing else
     # A data export session, only to list the groups you left and search them; finished in the same function.
     ("tgsweep/cleanup.py", "find_left_groups", "takeout"),
+    ("tgsweep/cleanup.py", "find_left_groups", "end_takeout"),
 }
 
 # Public TelegramClient methods the package may call at all.
