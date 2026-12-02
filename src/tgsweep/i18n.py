@@ -112,11 +112,11 @@ TEXTS: dict[str, dict[str, str]] = {
     # --- app: groups you left (tgsweep --left) ---
     "left_export_note": {
         "ru": "Список групп, из которых вы вышли, Telegram отдаёт только по запросу на экспорт данных. "
-        "Об этом запросе Telegram пришлёт уведомление на все ваши устройства: это tgsweep, "
-        "он только читает список и ищет в группах ваши сообщения. Каналы из списка не открываются.",
+        "Иногда Telegram просит подтвердить такой запрос в приложении. "
+        "tgsweep только читает список и ищет в группах ваши сообщения. Каналы из списка не открываются.",
         "en": "Telegram gives the list of groups you left only through a data export request. "
-        "Telegram will notify all your devices about this request: that is tgsweep, "
-        "which only reads the list and looks for your messages in the groups. Channels in the list are not opened.",
+        "Sometimes Telegram asks you to confirm such a request in the app. "
+        "tgsweep only reads the list and looks for your messages in the groups. Channels in the list are not opened.",
     },
     "left_ask_export": {
         "ru": "Запросить экспорт и искать ваши сообщения в группах, из которых вы вышли?",
@@ -132,10 +132,10 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "left_export_delay": {
         "ru": "Telegram пока не выдал список: он просит подтвердить запрос на экспорт данных. "
-        "Подтвердите его в приложении Telegram, о нём пришло служебное уведомление, или подождите {duration}. "
+        "Подтвердите его в приложении Telegram или подождите {duration}. "
         "Потом запустите tgsweep --left снова. Ничего не удалено.",
         "en": "Telegram has not given the list yet: it asks you to confirm the data export request. "
-        "Confirm it in the Telegram app, a service notification about it has arrived, or wait {duration}. "
+        "Confirm it in the Telegram app or wait {duration}. "
         "Then run tgsweep --left again. Nothing was deleted.",
     },
     "left_groups": {"ru": "Групп, из которых вы вышли: {count}.", "en": "Groups you left: {count}."},

@@ -455,8 +455,8 @@ async def find_left_groups(
     """Find my regular messages, of any age, in the groups this account left.
 
     Telegram lists the chats you left (channels.getLeftChannels) only inside a data export
-    (takeout) session, and opening one makes Telegram notify every device of the account
-    about the export request. The session only reads: the list and the search in each group.
+    (takeout) session, and Telegram may want such a request confirmed in the app before
+    it opens one. The session only reads: the list and the search in each group.
     It is finished here, also when the search fails, before the owner picks anything; the
     deletion runs on the ordinary session through delete_own, without joining the group.
     Channels and anything else in the list are never opened: only groups that pass

@@ -73,9 +73,9 @@ async def test_open_groups_are_cleaned_without_joining_and_closed_ones_only_show
     ui = LeftUI()
     assert await run_left(client, ui, laptop) == 0
 
-    # Asked first, with no as the default, after saying that Telegram will notify about the export.
+    # Asked first, with no as the default, after saying that Telegram may want the export confirmed.
     assert [default for _, default in ui.yes_no_asked] == [False]
-    assert "уведомление" in ui.text and "экспорт" in ui.text
+    assert "экспорт" in ui.text and "подтвердить такой запрос" in ui.text
 
     # Only the open group with my messages is offered, counted by the messages found: the service one is not.
     assert ui.rows == ["Open club: 3 сообщения"]

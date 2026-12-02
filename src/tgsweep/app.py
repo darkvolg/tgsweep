@@ -243,7 +243,7 @@ async def sweep_left(
     """`tgsweep --left`: your messages in the groups you left, of any age. Returns the process exit code.
 
     Telegram gives the list of those groups only through a data export request, so the run asks
-    first and says that Telegram will notify about it. Public groups are cleaned without joining
+    first and says that Telegram may want the request confirmed in the app. Public groups are cleaned without joining
     them again; private ones are only counted: Telegram lets you delete there once you are back.
     """
     policy = policy or Policy()
