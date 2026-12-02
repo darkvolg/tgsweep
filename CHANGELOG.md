@@ -6,6 +6,7 @@ All notable changes to tgsweep are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- `tgsweep --left` finds your messages in the groups you left and deletes them in public groups without joining again. Telegram gives the list of those groups only through a data export request: tgsweep asks before sending it, says that Telegram will notify all your devices about it, and finishes the export session before anything is deleted, also when the search fails. If Telegram wants the request confirmed first, tgsweep says how and asks you to run it again. Private groups are only shown with the number of your messages: Telegram lets you delete them once you rejoin. Channels in the list are not opened, and service messages such as "joined the group" are neither counted nor deleted.
 - README and the website list other ways to install: read the uv installer before running it, get uv from Homebrew, WinGet or Scoop, or install tgsweep with pipx. install-check.yml checks the Homebrew and pipx ways too.
 
 ### Changed
