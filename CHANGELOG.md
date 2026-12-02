@@ -7,6 +7,11 @@ All notable changes to tgsweep are listed here. The format follows [Keep a Chang
 ### Added
 
 - `tgsweep --left` finds your messages in the groups you left and deletes them in public groups without joining again. Telegram gives the list of those groups only through a data export request: tgsweep asks before sending it, says that Telegram may want it confirmed in the app, and finishes the export session before anything is deleted, also when the search fails. If Telegram wants the request confirmed first, tgsweep says how and asks you to run it again. Private groups are only shown with the number of your messages: Telegram lets you delete them once you rejoin. Channels in the list are not opened, and service messages such as "joined the group" are neither counted nor deleted.
+
+## [0.3.2] - 2026-12-02
+
+### Added
+
 - README and the website list other ways to install: read the uv installer before running it, get uv from Homebrew, WinGet or Scoop, or install tgsweep with pipx. install-check.yml checks the Homebrew and pipx ways too.
 
 ### Changed
@@ -64,7 +69,8 @@ The first release on PyPI. Version 0.2.0 was never released: builds with that nu
 - Nothing is deleted until you select chats and type the number of messages and reactions to delete.
 - The deletion log `logs/actions.jsonl` holds chat and message numbers, no texts.
 
-[Unreleased]: https://github.com/umbrella-at/tgsweep/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/umbrella-at/tgsweep/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/umbrella-at/tgsweep/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/umbrella-at/tgsweep/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/umbrella-at/tgsweep/compare/v0.1.1...v0.3.0
 [0.1.1]: https://github.com/umbrella-at/tgsweep/compare/v0.1.0...v0.1.1
