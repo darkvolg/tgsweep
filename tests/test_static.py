@@ -17,6 +17,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
+import yaml
 from telethon import TelegramClient
 
 import tgsweep
@@ -265,7 +266,8 @@ def test_site_and_readme_install_the_same_way():
         for command in INSTALL_COMMANDS:
             assert command in commands, (lang, command)
         tool = {c for c in commands if c.startswith("uv tool") and c != "uv tool uninstall tgsweep"}
-        assert tool == {"uv tool install tgsweep", "uv tool upgrade tgsweep", "uv tool install --force tgsweep"}
+        assert tool == {"uv tool install tgsweep", "uv tool upgrade tgsweep", "uv tool install --force tgsweep",
+                        "uv tool update-shell"}
         for old in ("git+", "main.zip", "--reinstall", "Nothing to upgrade"):
             assert old not in page(lang), (lang, old)
         text = visible_text(page(lang))
@@ -413,6 +415,69 @@ def test_each_system_gets_its_own_commands(lang):
     assert systems['powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"'] == "win"
     assert systems["uv tool install tgsweep"] is None
 
+
+
+# Ways around `curl | sh`: the command and the systems it is shown for on the site (None: every system).
+# The literals come from the uv documentation (docs.astral.sh/uv/getting-started/installation/).
+OTHER_WAYS = {
+    "curl -LsSf https://astral.sh/uv/install.sh | less": "mac linux",
+    'powershell -c "irm https://astral.sh/uv/install.ps1 | more"': "win",
+    "brew install uv": "mac",
+    "winget install --id=astral-sh.uv -e": "win",
+    "uv tool update-shell": None,
+    "pipx install tgsweep": None,
+}
+README_ONLY_WAYS = ["scoop install main/uv"]
+PIPX_MENTIONS = ["pipx upgrade tgsweep", "pipx uninstall tgsweep"]
+OTHER_WAYS_ANCHOR = '<a href="#install-other">'
+
+
+def test_other_ways_to_install_in_the_readme():
+    for readme_path in READMES:
+        readme = readme_path.read_text(encoding="utf-8")
+        for command in [*OTHER_WAYS, *README_ONLY_WAYS, *PIPX_MENTIONS]:
+            assert command in readme, (readme_path.name, command)
+
+
+@pytest.mark.parametrize("lang", PAGES)
+def test_other_ways_to_install_on_the_site(lang):
+    text = page(lang)
+    systems = CommandSystems(text).systems
+    for command, shown_for in OTHER_WAYS.items():
+        assert command in systems, (lang, command)
+        assert systems[command] == shown_for, (lang, command)
+    for command in README_ONLY_WAYS:
+        assert command not in text, (lang, command)
+    for command in PIPX_MENTIONS:
+        assert f'<code class="inline">{command}</code>' in text, (lang, command)
+    # Step 2 points to the question, and the question is there to point to.
+    assert text.count(OTHER_WAYS_ANCHOR) == 1, lang
+    assert text.index(OTHER_WAYS_ANCHOR) < text.index('<span class="num" aria-hidden="true">3</span>'), lang
+    assert text.count('<details id="install-other">') == 1, lang
+
+
+def test_the_pipx_line_names_the_python_the_package_needs():
+    # pyproject.toml decides; the texts follow it.
+    requires = project()["requires-python"]
+    lower = re.fullmatch(r">=\s*(\d+\.\d+)", requires.strip())
+    assert lower, requires
+    texts = {readme.name: readme.read_text(encoding="utf-8") for readme in READMES}
+    texts |= {f"site/{lang}": visible_text(page(lang)) for lang in PAGES}
+    for name, text in texts.items():
+        said = re.findall(r"Python (\d+(?:\.\d+)*) (?:или новее|or newer)", text)
+        assert said == [lower.group(1)], name
+
+
+def test_pypi_shows_where_each_file_was_built():
+    # The README promises PyPI shows the repository and the run of every file: that takes the publish
+    # action with its attestations, which are on unless switched off.
+    workflow_text = (REPO / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    jobs = yaml.safe_load(workflow_text)["jobs"]
+    publish = [step for job in jobs.values() for step in job.get("steps", [])
+               if step.get("uses", "").startswith("pypa/gh-action-pypi-publish@")]
+    assert len(publish) == 1
+    assert str((publish[0].get("with") or {}).get("attestations", True)).lower() != "false"
+    assert not re.search(r"attestations\s*:\s*['\"]?false", workflow_text, re.I)
 
 def test_pages_have_the_same_shape():
     ru, en = Shape(page("ru")), Shape(page("en"))

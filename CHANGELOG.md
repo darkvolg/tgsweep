@@ -4,6 +4,10 @@ All notable changes to tgsweep are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- README and the website list other ways to install: read the uv installer before running it, get uv from Homebrew, WinGet or Scoop, or install tgsweep with pipx. install-check.yml checks the Homebrew and pipx ways too.
+
 ### Changed
 
 - `tgsweep --lang ru --help` is in Russian throughout: the usage line, the heading of the options and the help of `-h` and `--version` came out in English before. The English help is unchanged.

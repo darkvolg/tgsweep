@@ -60,6 +60,44 @@ uv tool install tgsweep
 
 uv downloads the program from PyPI, the public catalog of Python programs, together with everything it needs.
 
+### Without `curl | sh`
+
+The uv installer is a script from the makers of uv, Astral. If you'd rather not run it blind, there are other ways.
+
+**Read the script before running it.** Then run it with the command above.
+
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | less
+```
+
+```powershell
+powershell -c "irm https://astral.sh/uv/install.ps1 | more"
+```
+
+**Install uv with a package manager.** macOS:
+
+```sh
+brew install uv
+```
+
+Windows:
+
+```powershell
+winget install --id=astral-sh.uv -e
+```
+
+or `scoop install main/uv`. Then open a new terminal window and run `uv tool install tgsweep` as above. If the terminal doesn't know the tgsweep command after that, run `uv tool update-shell` and open one more new window.
+
+**Skip uv.** You need Python 3.11 or newer and pipx:
+
+```sh
+pipx install tgsweep
+```
+
+Update: `pipx upgrade tgsweep`, uninstall: `pipx uninstall tgsweep`. If the terminal doesn't know the tgsweep command, run `pipx ensurepath` and open a new terminal window.
+
+tgsweep itself is published to PyPI by a build script on GitHub Actions from a tag, with no passwords or tokens (trusted publishing). PyPI shows for every file which repository and which run built it.
+
 ## Update
 
 One command downloads and installs the latest version:

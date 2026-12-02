@@ -4,6 +4,7 @@ name: install-check
 # PATH with the command of step 3, then uv tool install. On a clean Windows, macOS and Linux runner,
 # with a Python that uv downloads itself, as on a computer that never had one. The program only prints
 # its version and help: it never signs in or reaches Telegram.
+# The other-ways job does the README's "Without curl | sh": uv from Homebrew on macOS, pipx elsewhere.
 #
 # Runs by hand (Actions, install-check, Run workflow; an empty version means the newest on PyPI) and
 # from release.yml once a release is published.
@@ -186,4 +187,146 @@ jobs:
           $pyHome = (Select-String -Path $cfg -Pattern '^home = (.*)$').Matches[0].Groups[1].Value
           Write-Output "tgsweep runs on $pyHome"
           if (-not $pyHome.StartsWith($pythonDir, [StringComparison]::OrdinalIgnoreCase)) { throw "not a Python of uv" }
+          exit 0
+
+  other-ways:
+    # The ways of the README's "Without curl | sh" that need no curl | sh: uv from Homebrew on macOS, pipx
+    # with the runner's own Python on Linux and Windows. Each ends where a newcomer is told to open a new
+    # terminal window: tgsweep must be found there by what the shell setup wrote, not by an inherited PATH.
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      ATTEMPTS: "10"  # a new release reaches every PyPI mirror within minutes, not at once
+    steps:
+      # --- macOS: brew install uv, uv tool install, uv tool update-shell -----------------------------
+      - name: uv from Homebrew, then tgsweep
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The runner image has ~/.local/bin on the PATH already, a newcomer's computer does not: with it
+          # there uv tool update-shell would find nothing to do.
+          PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$HOME/.local/bin" | paste -sd: -)
+          # A Mac's Terminal runs zsh, the steps here run bash: update-shell writes the files of $SHELL.
+          export SHELL=/bin/zsh
+          brew install uv
+          test "$(command -v uv)" = "$(brew --prefix)/bin/uv"
+          uv --version
+          for attempt in $(seq "$ATTEMPTS"); do
+            if uv tool install --refresh-package tgsweep "tgsweep==$VERSION"; then break; fi
+            if [ "$attempt" = "$ATTEMPTS" ]; then
+              echo "::error::tgsweep==$VERSION did not install in $ATTEMPTS attempts"
+              exit 1
+            fi
+            sleep 30
+          done
+          test -x "$HOME/.local/bin/tgsweep"
+          uv tool update-shell
+          grep -Hn 'local/bin' ~/.zshenv ~/.zprofile ~/.zshrc ~/.zlogin 2>/dev/null || true
+
+      - name: tgsweep starts in a new terminal window
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # env -i: nothing is inherited, the PATH comes only from the system and the files zsh reads in a
+          # new Terminal window (a login and interactive shell).
+          # shellcheck disable=SC2016 # $PATH is the inner shell's
+          out=$(env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" SHELL=/bin/zsh TERM=dumb \
+            zsh -lic 'echo "PATH=$PATH" >&2; echo "tgsweep is $(command -v tgsweep)" >&2; tgsweep --version')
+          echo "$out"
+          shown=$(printf '%s\n' "$out" | tail -n 1)
+          test "$shown" = "tgsweep $VERSION"
+
+      # --- Linux: pipx install, pipx ensurepath ------------------------------------------------------
+      - name: tgsweep with pipx
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The image keeps pipx apps in /opt/pipx_bin, which is on every PATH there; a newcomer's pipx puts
+          # them into ~/.local/bin.
+          unset PIPX_HOME PIPX_BIN_DIR
+          PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$HOME/.local/bin" | paste -sd: -)
+          export SHELL=/bin/bash
+          command -v pipx
+          pipx --version
+          python3 --version
+          for attempt in $(seq "$ATTEMPTS"); do
+            if pipx install --pip-args=--no-cache-dir "tgsweep==$VERSION"; then break; fi
+            if [ "$attempt" = "$ATTEMPTS" ]; then
+              echo "::error::tgsweep==$VERSION did not install in $ATTEMPTS attempts"
+              exit 1
+            fi
+            sleep 30
+          done
+          test -x "$HOME/.local/bin/tgsweep"
+          pipx ensurepath
+          grep -Hn 'local/bin' ~/.profile ~/.bash_profile ~/.bash_login ~/.bashrc 2>/dev/null || true
+
+      - name: tgsweep starts in a new terminal window
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # env -i: nothing is inherited, the PATH comes only from the files a login bash reads.
+          # shellcheck disable=SC2016 # $PATH is the inner shell's
+          out=$(env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" SHELL=/bin/bash TERM=dumb \
+            bash -lic 'echo "PATH=$PATH" >&2; echo "tgsweep is $(command -v tgsweep)" >&2; tgsweep --version')
+          echo "$out"
+          shown=$(printf '%s\n' "$out" | tail -n 1)
+          test "$shown" = "tgsweep $VERSION"
+
+      # --- Windows: pipx install, pipx ensurepath ----------------------------------------------------
+      - name: tgsweep with pipx
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          # The image keeps pipx apps in Program Files, which is on the PATH there; a newcomer's pipx puts
+          # them into %USERPROFILE%\.local\bin.
+          Remove-Item Env:PIPX_HOME, Env:PIPX_BIN_DIR -ErrorAction SilentlyContinue
+          $bin = "$HOME\.local\bin"
+          $env:Path = (($env:Path -split ';') | Where-Object { $_.TrimEnd('\') -ne $bin }) -join ';'
+          (Get-Command pipx).Source
+          pipx --version
+          if ($LASTEXITCODE -ne 0) { throw "pipx --version exited with $LASTEXITCODE" }
+          $installed = $false
+          foreach ($attempt in 1..[int]$env:ATTEMPTS) {
+            pipx install --pip-args=--no-cache-dir "tgsweep==$env:VERSION"
+            if ($LASTEXITCODE -eq 0) { $installed = $true; break }
+            if ($attempt -lt [int]$env:ATTEMPTS) { Start-Sleep -Seconds 30 }
+          }
+          if (-not $installed) {
+            Write-Output "::error::tgsweep==$env:VERSION did not install in $env:ATTEMPTS attempts"
+            exit 1
+          }
+          if (-not (Test-Path "$bin\tgsweep.exe")) { throw "no tgsweep.exe in $bin" }
+          pipx ensurepath
+          if ($LASTEXITCODE -ne 0) { throw "pipx ensurepath exited with $LASTEXITCODE" }
+          Write-Output ("user Path: " + [Environment]::GetEnvironmentVariable('Path', 'User'))
+          exit 0
+
+      - name: tgsweep starts in a new PowerShell window
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          # A new window gets its Path from the registry, as Windows builds it, not from this step.
+          $out = pwsh -NoProfile -Command {
+            $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
+                        [Environment]::GetEnvironmentVariable('Path', 'User')
+            [Console]::Error.WriteLine("tgsweep is " + (Get-Command tgsweep).Source)
+            tgsweep --version
+            exit $LASTEXITCODE
+          }
+          if ($LASTEXITCODE -ne 0) { throw "tgsweep --version exited with $LASTEXITCODE" }
+          Write-Output $out
+          if (($out | Select-Object -Last 1) -ne "tgsweep $env:VERSION") { throw "expected tgsweep $env:VERSION" }
           exit 0

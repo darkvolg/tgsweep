@@ -153,6 +153,7 @@ To add $HOME/.local/bin to your PATH, either restart your shell or run:
               <figcaption>Так это выглядит на Mac. Главное в конце: <samp>everything's installed!</samp> Строку с source выполним на следующем шаге.</figcaption>
             </figure>
           </div>
+          <p class="aside">Не хотите запускать скрипт из интернета не глядя? Другие способы есть <a href="#install-other">в вопросах внизу страницы</a>.</p>
         </div>
       </li>
 
@@ -416,6 +417,23 @@ api_hash (при вводе не виден): <span class="cur" aria-hidden="tru
   <details>
     <summary>Почему через терминал, а не обычное приложение?</summary>
     <p>Программа маленькая, и так её проще проверить: она устанавливается одной командой из каталога PyPI, а выкладывает её туда открытый сценарий сборки на GitHub. Никакого установщика, внутри которого неизвестно что.</p>
+  </details>
+  <details id="install-other">
+    <summary>Можно установить без скрипта из интернета?</summary>
+    <p>Можно. Скрипт в шаге 2 выпускают авторы uv, компания Astral. Если не хотите запускать его не глядя, вот другие способы.</p>
+    <p>Прочитать скрипт перед запуском, а потом выполнить шаг 2 как есть:</p>
+    <div data-os="win"><p class="os-name">Windows</p><div class="cmd"><code>powershell -c "irm https://astral.sh/<wbr>uv/<wbr>install.ps1 | more"</code><button type="button" class="copy">Копировать</button></div></div>
+    <div data-os="mac linux"><p class="os-name">macOS и Linux</p><div class="cmd"><code>curl -LsSf https://astral.sh/uv/install.sh | less</code><button type="button" class="copy">Копировать</button></div></div>
+    <div data-os="mac win">
+      <p>Поставить uv менеджером пакетов, открыть новое окно терминала и продолжить с шага 4:</p>
+      <div data-os="mac"><p class="os-name">macOS</p><div class="cmd"><code>brew install uv</code><button type="button" class="copy">Копировать</button></div></div>
+      <div data-os="win"><p class="os-name">Windows</p><div class="cmd"><code>winget install --id=astral-sh.uv -e</code><button type="button" class="copy">Копировать</button></div></div>
+    </div>
+    <p>Если после шага 4 терминал не знает команду tgsweep, выполните эту команду и откройте новое окно терминала:</p>
+    <div class="cmd"><code>uv tool update-shell</code><button type="button" class="copy">Копировать</button></div>
+    <p>Обойтись без uv, если у вас уже есть Python 3.11 или новее и pipx:</p>
+    <div class="cmd"><code>pipx install tgsweep</code><button type="button" class="copy">Копировать</button></div>
+    <p>Тогда обновление <code class="inline">pipx upgrade tgsweep</code>, удаление <code class="inline">pipx uninstall tgsweep</code>.</p>
   </details>
   <details>
     <summary>Программа пишет по-английски</summary>
