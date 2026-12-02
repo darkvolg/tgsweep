@@ -73,6 +73,32 @@
     });
   });
 
+  // A link to a question (#install-other) opens it: the questions start closed, and a closed one
+  // at the end of the list is easy to miss. Any <details> with an id, on load and on every link to it.
+  function linkedDetails(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch (e) { return null; }
+    const target = id ? document.getElementById(id) : null;
+    return target && target.tagName === "DETAILS" ? target : null;
+  }
+  function openLinkedDetails() {
+    const target = linkedDetails(location.hash);
+    if (!target) return;
+    target.open = true;
+    target.scrollIntoView();
+  }
+  openLinkedDetails();
+  window.addEventListener("hashchange", openLinkedDetails);
+  // A link to the hash already in the address changes nothing, so no hashchange: open it here.
+  // Links to anything but a question keep the browser's own jump.
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target.closest('a[href^="#"]');
+    if (!link || !link.hash || link.hash !== location.hash || !linkedDetails(link.hash)) return;
+    e.preventDefault();
+    openLinkedDetails();
+  });
+
   // The hero: the program's chat picker, with the program's own wording and plurals.
   const list = document.getElementById("demo-list");
   if (!list) return;
